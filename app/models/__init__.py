@@ -1,4 +1,3 @@
-from app.models.entities import Client, ClientPhone, WebhookEvent
+from app.models.entities import Client, TelegramAccount, WebhookEvent
 
-__all__ = ["Client", "ClientPhone", "WebhookEvent"]
-
+__all__ = ["Client", "TelegramAccount", "WebhookEvent"]

@@ -1,56 +1,50 @@
-# Automação do WhatsApp
+# Automação de Atendimento no Telegram
 
-Base do aplicativo que autoriza contatos, recebe eventos de webhook com deduplicação e registra a decisão antes de qualquer processamento automático.
+Base do aplicativo que recebe atualizações de um bot Telegram, autoriza usuários cadastrados e registra cada decisão antes de qualquer processamento automático.
+
+## Decisão de arquitetura
+
+Em 21/07/2026, o canal do piloto foi alterado de WhatsApp para Telegram. O código ativo passa a usar a API oficial de bots do Telegram. O documento original do WhatsApp foi preservado como histórico; nenhuma integração WhatsApp está ativa.
 
 ## Estado atual
 
-Implementada a base da Etapa 1:
+- API FastAPI e PostgreSQL 16 em Docker;
+- webhook Telegram protegido por `secret_token`;
+- autorização por `telegram_user_id`;
+- desconhecidos sem resposta automática;
+- deduplicação por `update_id`;
+- logs estruturados e healthchecks.
 
-- API FastAPI;
-- PostgreSQL 16 isolado em rede Docker;
-- autenticação do webhook por segredo;
-- normalização e autorização de telefone;
-- bloqueio seguro de números desconhecidos;
-- deduplicação por provedor e identificador do evento;
-- logs estruturados e endpoints de healthcheck.
+Ainda não foram configurados token real, webhook público, envio de mensagens, n8n ou conectores de outros projetos.
 
-O projeto ainda não envia mensagens, não chama IA, não altera o n8n e não consulta outros projetos.
+## Configuração local
 
-## Iniciar
+O `.env`, ignorado pelo Git, deve conter:
 
-```bash
-cp .env.example .env
-# Defina senhas fortes no .env
-docker compose up -d --build
-docker compose ps
-curl http://127.0.0.1:8098/health/ready
+```dotenv
+AUTOMACAO_TELEGRAM_BOT_TOKEN=token-exclusivo-cadastrado-localmente
+AUTOMACAO_TELEGRAM_BOT_USERNAME=nome_exclusivo_do_bot
+AUTOMACAO_TELEGRAM_WEBHOOK_SECRET=segredo-exclusivo-longo-e-aleatorio
 ```
 
-Nesta VPS já existe um `.env` local, ignorado pelo Git, criado para a implantação inicial.
+Nunca envie o token por chat nem o grave no repositório.
+
+O bot e a credencial devem ser criados exclusivamente para este projeto. Bots, tokens, webhooks e workflows Telegram existentes na VPS não podem ser reutilizados.
 
 ## Endpoints
 
-- `GET /health/live`: processo ativo;
-- `GET /health/ready`: aplicação e banco prontos;
-- `GET /api/v1/authorization/{phone}`: decisão de autorização;
-- `POST /api/v1/webhooks/inbound`: entrada autenticada e deduplicada.
+- `GET /health/live`;
+- `GET /health/ready`;
+- `GET /api/v1/telegram/authorization/{telegram_user_id}`;
+- `POST /api/v1/telegram/webhook`.
 
-O webhook exige o cabeçalho `X-Webhook-Secret`. Um número desconhecido é registrado com a ação `human_only_no_automatic_reply` e não segue para processamento automático.
+O webhook valida o cabeçalho `X-Telegram-Bot-Api-Secret-Token`, enviado pelo Telegram quando o webhook é cadastrado com `secret_token`.
 
-## Desenvolvimento
+## Próximos passos
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest
-.venv/bin/ruff check app tests
-```
-
-## Próximas etapas
-
-1. adicionar migrações Alembic e completar as tabelas de projetos/permissões/conversas;
-2. criar endpoints administrativos autenticados para cadastrar clientes;
-3. exportar e versionar workflows separados do n8n;
-4. implementar o conector piloto do Massoterapia RJ após autorização específica;
-5. incluir o projeto no backup e monitoramento antes de produção.
-
+1. criar o bot no `@BotFather` e cadastrar o token somente no `.env` da VPS;
+2. definir o domínio HTTPS do webhook;
+3. cadastrar o webhook oficial do Telegram;
+4. criar cadastro administrativo dos usuários autorizados;
+5. integrar workflows separados no n8n após backup;
+6. implementar o conector piloto e o atendimento humano.
